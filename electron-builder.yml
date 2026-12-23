@@ -1,0 +1,30 @@
+appId: com.forgepilot.app
+productName: ForgePilot
+copyright: Copyright © 2026 ForgePilot
+directories:
+  output: release
+  buildResources: resources
+files:
+  - dist-electron/**
+  - package.json
+extraMetadata:
+  main: dist-electron/main/index.js
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: ForgePilot
+publish:
+  provider: github
+  owner: ankursrv
+  repo: forge-pilot
+  releaseType: release
+# Channel is selected by build config/environment. Development builds should be published as prereleases by workflow.

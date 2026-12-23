@@ -9,12 +9,13 @@
 
 ## Project State Snapshot (Verified)
 
-- Repository inspected: `g:\forge-pilot` contains `.git` only (plus docs created in this session).
-- Git status: clean on `main` before this session; now on local `development` branch with uncommitted Phase 0 docs + `.gitignore`.
-- Recent commits: `c094438 fix: remove unused empty file`, `eb7dc45 testing first commit`.
-- No application code, no `package.json`, no workflows, no installer config.
-- `development` branch created locally from `main` (2026-12-23). Not pushed to origin yet.
-- No tests/builds have been run (nothing to run yet).
+- Repository inspected: `g:\forge-pilot` contains docs plus an initial Electron/React/TS scaffold (Phase 1 foundation in progress).
+- Git branch: `development` (local, from `main`). `main` tracks `origin/main`.
+- Remote: `origin` = `https://github.com/ankursrv/forge-pilot.git`.
+- Local commits: `c094438`, `eb7dc45`, `e55a305` (docs baseline).
+- `development` is **not pushed** to origin yet.
+- Real smoke checks passed locally (see "Last Verified Test Results").
+- No packaged Windows installer built yet. No GitHub Actions run verified. No release published.
 
 ## Phase 0 — Planning & Foundation Setup
 
@@ -22,66 +23,68 @@
 - [x] Inspect complete repository and Git state.
 - [x] Confirm remote and branch state (`main` -> `origin/main`).
 - [x] Assess project as empty/unscaffolded (no app code).
-- [x] Create permanent documentation baseline:
-  - [x] `docs/PRD.md`
-  - [x] `docs/ARCHITECTURE.md`
-  - [x] `docs/ROADMAP.md`
-  - [x] `docs/DEVELOPMENT.md`
-  - [x] `docs/SECURITY.md`
-  - [x] `docs/AGENT_RULES.md`
-  - [x] `docs/CHANGELOG.md`
-  - [x] `docs/RELEASE.md`
-  - [x] `TASKS.md`
+- [x] Create permanent documentation baseline (`docs/*`, `TASKS.md`).
 - [x] Create local `development` branch from `main`.
 - [x] Add baseline `.gitignore`.
+- [x] Confirm initial toolchain: Node `v26.15.1`, npm `11.21.3`, git `2.56.1.windows.2`.
+- [x] Scaffold Electron + React + TypeScript foundation (electron-vite based).
+- [x] Add baseline package scripts (`dev/build/typecheck/test/package:win`).
+- [x] Add initial electron-builder config (Windows x64 NSIS target, GitHub publish metadata).
+- [x] Add GitHub Actions workflow skeletons (`development-build.yml`, `stable-release.yml`).
+- [x] Run install/typecheck/test/build smoke checks and record results.
 
 ### In Progress
-- [~] Phase 0 planning: finalize stack choices and scaffolding plan.
+- [~] Phase 1 desktop foundation hardening (menus, settings persistence, proper app shell behavior).
 
 ### Pending (Next)
-- [ ] **Push `development` to origin** (requires GitHub auth/network; not attempted).
-- [ ] Confirm package manager (npm recommended unless user prefers pnpm/yarn) and Node/Electron versions.
-- [ ] Scaffold Electron + React + TypeScript app (secure defaults).
-- [ ] Add Tailwind (or confirmed alternative), Zustand, ESLint, Prettier, Vitest/Playwright baseline.
-- [ ] Add `electron-builder` config for Windows x64 NSIS installer (unsigned initially).
-- [ ] Add `electron-updater` wiring plan/config skeleton (channel-aware, no fake UI).
-- [ ] Add GitHub Actions workflows: `development-build.yml`, `stable-release.yml` (safe, no secrets).
-- [ ] Run install/lint/typecheck/test/build smoke checks and record results.
-- [ ] Commit Phase 0 scaffold/docs on `development` and push.
+- [ ] **Push `development` to origin** (requires GitHub auth on this machine; not attempted).
+- [ ] Fix Electron binary install in this environment (electron postinstall/install.js did not produce `electron.exe`; packaging/dev launch not verified).
+- [ ] Run `npm run dev` smoke launch and verify window opens (blocked until Electron binary is installed).
+- [ ] Add ESLint/Prettier config (currently placeholder lint script).
+- [ ] Add app menu, IPC validation layer, settings store (SQLite or JSON) and basic theme toggle.
+- [ ] Implement Phase 2 editor shell (file explorer + Monaco + tabs) incrementally.
+- [ ] Verify CI workflows on GitHub after push.
 
 ### Blocked / Needs User Action
-- [ ] **Git push authentication for remote** — local git commands work, but pushing `development`/commits requires GitHub auth configured on this machine (credential manager/SSH/PAT). Agent must not ask for token in chat.
-- [ ] **Stable release approval** — no stable release may be published without explicit user approval.
-- [ ] **Code signing certificate** (later) — needed for signed Windows installer/SmartScreen trust; not available now.
-- [ ] **GitHub Actions secrets/settings** (later) — only if needed beyond `GITHUB_TOKEN`; user must configure in GitHub.
+- [ ] **GitHub auth for push** — required to push `development`/open PRs; no token should be shared in chat.
+- [ ] **Stable release approval** — explicit user approval required before any stable release.
+- [ ] **Code signing certificate** (later) — needed for signed installer/SmartScreen trust.
+- [ ] **GitHub Actions secrets/settings** (later) — only if needed beyond `GITHUB_TOKEN`.
 
-## Phase 1 — Desktop Foundation (Planned)
-- [ ] Secure Electron main/preload/renderer.
-- [ ] App launch smoke test.
-- [ ] Basic menus/settings/theme shell.
+## Phase 1 — Desktop Foundation (In Progress)
+- [x] Secure Electron main/preload/renderer scaffold.
+- [x] Minimal typed preload API (`getVersion/getPlatform/getChannel`).
+- [x] Renderer shell UI renders branded ForgePilot foundation screen.
+- [x] Build pipeline works (`electron-vite build`).
+- [ ] App launch smoke test (`electron-vite dev` / packaged app) — **not verified** (Electron binary missing).
+- [ ] Application menu / settings / persistence.
 
 ## Known Issues
-- `development` branch exists locally but has **not been pushed** to `origin` yet (remote auth not verified in this session).
-- No application code/scaffold exists yet (Phase 0/1 pending).
-- No automated tests/CI workflows exist yet.
-- Creating the local git branch initially failed inside the sandbox with a `.git/refs` lock permission error; rerunning `git checkout -b development` outside the sandbox succeeded. This was an environment/sandbox limitation, not a repo-content issue.
+- `development` branch exists locally but has **not been pushed** to `origin`.
+- `npm install` completed but Electron/ESBuild postinstall binaries were not installed in this environment (npm reported install scripts not yet covered/allowed). `node_modules/electron/dist/electron.exe` is missing, so app runtime launch/packaging is unverified.
+- `npm audit` reports vulnerabilities in current dependency tree (including transitive/dev tooling); needs review/upgrade pass.
+- Lint is not configured yet (`npm run lint` is a placeholder).
+- Sandbox blocks some `.git` writes; git commands that touch `.git` may require running outside sandbox.
+- No automated CI run has been verified on GitHub.
 
 ## Last Verified Test Results
 
 | Date | Test/Check | Result | Notes |
 |---|---|---|---|
-| 2026-12-23 | `git status` | PASS | Clean working tree on `main` |
-| 2026-12-23 | `git branch --show-current` | PASS | `main` |
-| 2026-12-23 | `git remote -v` | PASS | origin fetch/push configured |
-| 2026-12-23 | `git log --oneline -10` | PASS | 2 commits |
-| 2026-12-23 | Repo file inspection | PASS | No app code/package.json/docs/tasks before this session |
+| 2026-12-23 | `git status` / branch / remote / log inspection | PASS | Repo state verified |
+| 2026-12-23 | `node --version` | PASS | `v26.15.1` |
+| 2026-12-23 | `npm --version` | PASS | `11.21.3` |
+| 2026-12-23 | `npm install` | PASS (with warnings) | Dependencies installed; postinstall scripts for electron/esbuild not auto-run/approved in this environment |
+| 2026-12-23 | `npm run typecheck` (node + web) | PASS | After fixing env.d.ts import/type issues |
+| 2026-12-23 | `npm test` (Vitest) | PASS | 1 smoke test passed (`tests/unit/smoke.test.ts`) |
+| 2026-12-23 | `npm run build` | PASS | main/preload/renderer built via electron-vite |
+| 2026-12-23 | `npm run dev` / app launch | NOT RUN | Blocked: Electron binary missing (`node_modules/electron/dist/electron.exe`) |
+| 2026-12-23 | Windows installer build | NOT RUN | Blocked until runtime/packaging prerequisites verified |
 
 ## Next Recommended Task
 
-1. Create a local `development` branch from `main` (do not push to `main`).
-2. Add a proper `.gitignore`.
-3. Scaffold the Phase 1 Electron + React + TypeScript foundation with secure defaults and minimal scripts.
-4. Run the scaffold's install/lint/typecheck/build smoke tests and record real results.
-5. Commit on `development`; push to `origin/development` if GitHub auth is available.
-
-**Important:** Before any push/merge/release action, follow the Git safety rules in `docs/AGENT_RULES.md` and `docs/RELEASE.md`.
+1. Fix Electron binary install on this machine (approve/run Electron install script in a safe, verified way) and confirm `electron.exe` exists.
+2. Run `npm run dev` to smoke-test the actual desktop window; fix any runtime issues.
+3. Add ESLint + Prettier + basic CI-safe scripts, then commit scaffold on `development`.
+4. Push `development` to origin (if GitHub auth is configured) and verify GitHub Actions dev workflow.
+5. Start Phase 2: real app shell layout + file explorer + Monaco editor tabs.

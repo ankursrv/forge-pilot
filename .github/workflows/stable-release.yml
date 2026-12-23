@@ -1,0 +1,88 @@
+name: Stable Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'SemVer version to release (must match package.json and tag)'
+        required: true
+        type: string
+      confirm:
+        description: 'Type YES to confirm this is an explicitly approved stable release from main'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - name: Validate approval confirmation
+        shell: pwsh
+        run: |
+          if ('${{ inputs.confirm }}' -ne 'YES') {
+            throw 'Stable release not confirmed. Set confirm=YES only after explicit user approval.'
+          }
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Ensure main branch context
+        shell: pwsh
+        run: |
+          git rev-parse --abbrev-ref HEAD
+          Write-Host "Release source must be approved main commit."
+
+  build-and-release:
+    needs: validate
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Package Windows
+        run: npm run package:win
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: forgepilot-stable-windows
+          path: |
+            release/**
+          if-no-files-found: error
+
+      # Publishing is intentionally manual-gated. Do not publish without explicit user approval,
+      # verified tests, and confirmed version/tag/release notes.
+      # - name: Publish GitHub Release
+      #   uses: softprops/action-gh-release@v2
+      #   with:
+      #     tag_name: v${{ inputs.version }}
+      #     name: ForgePilot v${{ inputs.version }}
+      #     draft: false
+      #     prerelease: false
+      #     generate_release_notes: true
+      #     files: release/**
