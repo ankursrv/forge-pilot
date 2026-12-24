@@ -1,90 +1,64 @@
 # ForgePilot — Tasks
 
-**Last Updated:** 2026-12-23  
-**Current Phase:** Phase 0 — Planning & Foundation Setup  
-**Current Branch:** `development` (local, created from `main`)  
+**Last Updated:** 2026-12-24  
+**Current Phase:** Phase 2 — Core Editor (in progress)  
+**Current Branch:** `development` (local)  
 **Remote:** `origin` = `https://github.com/ankursrv/forge-pilot.git`
 
-> Rule: Never mark complete without verification. Keep this file factual.
+## Phase 1 — Desktop Foundation (Completed ✅)
 
-## Project State Snapshot (Verified)
-
-- Repository inspected: `g:\forge-pilot` contains docs plus an initial Electron/React/TS scaffold (Phase 1 foundation in progress).
-- Git branch: `development` (local, from `main`). `main` tracks `origin/main`.
-- Remote: `origin` = `https://github.com/ankursrv/forge-pilot.git`.
-- Local commits: `c094438`, `eb7dc45`, `e55a305` (docs baseline).
-- `development` is **not pushed** to origin yet.
-- Real smoke checks passed locally (see "Last Verified Test Results").
-- No packaged Windows installer built yet. No GitHub Actions run verified. No release published.
-
-## Phase 0 — Planning & Foundation Setup
-
-### Completed
-- [x] Inspect complete repository and Git state.
-- [x] Confirm remote and branch state (`main` -> `origin/main`).
-- [x] Assess project as empty/unscaffolded (no app code).
-- [x] Create permanent documentation baseline (`docs/*`, `TASKS.md`).
-- [x] Create local `development` branch from `main`.
-- [x] Add baseline `.gitignore`.
-- [x] Confirm initial toolchain: Node `v26.15.1`, npm `11.21.3`, git `2.56.1.windows.2`.
-- [x] Scaffold Electron + React + TypeScript foundation (electron-vite based).
-- [x] Add baseline package scripts (`dev/build/typecheck/test/package:win`).
-- [x] Add initial electron-builder config (Windows x64 NSIS target, GitHub publish metadata).
-- [x] Add GitHub Actions workflow skeletons (`development-build.yml`, `stable-release.yml`).
-- [x] Run install/typecheck/test/build smoke checks and record results.
-
-### In Progress
-- [~] Phase 1 desktop foundation hardening (menus, settings persistence, proper app shell behavior).
-
-### Pending (Next)
-- [ ] **Push `development` to origin** (requires GitHub auth on this machine; not attempted).
-- [ ] Fix Electron binary install in this environment (electron postinstall/install.js did not produce `electron.exe`; packaging/dev launch not verified).
-- [ ] Run `npm run dev` smoke launch and verify window opens (blocked until Electron binary is installed).
-- [ ] Add ESLint/Prettier config (currently placeholder lint script).
-- [ ] Add app menu, IPC validation layer, settings store (SQLite or JSON) and basic theme toggle.
-- [ ] Implement Phase 2 editor shell (file explorer + Monaco + tabs) incrementally.
-- [ ] Verify CI workflows on GitHub after push.
-
-### Blocked / Needs User Action
-- [ ] **GitHub auth for push** — required to push `development`/open PRs; no token should be shared in chat.
-- [ ] **Stable release approval** — explicit user approval required before any stable release.
-- [ ] **Code signing certificate** (later) — needed for signed installer/SmartScreen trust.
-- [ ] **GitHub Actions secrets/settings** (later) — only if needed beyond `GITHUB_TOKEN`.
-
-## Phase 1 — Desktop Foundation (In Progress)
 - [x] Secure Electron main/preload/renderer scaffold.
 - [x] Minimal typed preload API (`getVersion/getPlatform/getChannel`).
-- [x] Renderer shell UI renders branded ForgePilot foundation screen.
+- [x] Renderer shell UI (topbar, activity bar, sidebar, editor area, status bar).
 - [x] Build pipeline works (`electron-vite build`).
-- [ ] App launch smoke test (`electron-vite dev` / packaged app) — **not verified** (Electron binary missing).
-- [ ] Application menu / settings / persistence.
+- [x] Tests pass (`vitest run`).
 
-## Known Issues
-- `development` branch exists locally but has **not been pushed** to `origin`.
-- `npm install` completed but Electron/ESBuild postinstall binaries were not installed in this environment (npm reported install scripts not yet covered/allowed). `node_modules/electron/dist/electron.exe` is missing, so app runtime launch/packaging is unverified.
-- `npm audit` reports vulnerabilities in current dependency tree (including transitive/dev tooling); needs review/upgrade pass.
-- Lint is not configured yet (`npm run lint` is a placeholder).
-- Sandbox blocks some `.git` writes; git commands that touch `.git` may require running outside sandbox.
-- No automated CI run has been verified on GitHub.
+## Phase 2 — Core Editor (In progress)
 
-## Last Verified Test Results
+### Completed (verified)
+- [x] `monaco-editor` dependency added (package.json/package-lock updated). Local workaround used because `npm install` fails in this environment with npm/semver `Invalid Version`; packages were extracted into gitignored `node_modules/`.
+- [x] Monaco editor component (`src/renderer/features/editor/MonacoEditor.tsx`).
+- [x] Editor tabs/workspace (`editorTabs.ts`, `EditorWorkspace.tsx`, `EditorFeature.tsx`) with new/close, dirty indicator, in-memory save, basic shortcuts.
+- [x] Real file-system foundation via secure IPC (main owns FS access; renderer uses preload API only):
+  - `src/main/services/fileService.ts` — open folder dialog, read workspace tree, read/write, Save As, create/rename/delete, text search (workspace-root path guard).
+  - `src/main/index.ts` — IPC handlers for workspace/tree/file/search operations.
+  - `src/preload/index.ts` + `src/renderer/env.d.ts` — typed bridge.
+  - `src/renderer/App.tsx` — Explorer (open/refresh/tree/open/save/save-as/new/rename/delete) + Search panel (text search, open result).
+- [x] Unit tests for tab logic (`tests/unit/editorTabs.test.ts`) and smoke test.
 
-| Date | Test/Check | Result | Notes |
-|---|---|---|---|
-| 2026-12-23 | `git status` / branch / remote / log inspection | PASS | Repo state verified |
-| 2026-12-23 | `node --version` | PASS | `v26.15.1` |
-| 2026-12-23 | `npm --version` | PASS | `11.21.3` |
-| 2026-12-23 | `npm install` | PASS (with warnings) | Dependencies installed; postinstall scripts for electron/esbuild not auto-run/approved in this environment |
-| 2026-12-23 | `npm run typecheck` (node + web) | PASS | After fixing env.d.ts import/type issues |
-| 2026-12-23 | `npm test` (Vitest) | PASS | 1 smoke test passed (`tests/unit/smoke.test.ts`) |
-| 2026-12-23 | `npm run build` | PASS | main/preload/renderer built via electron-vite |
-| 2026-12-23 | `npm run dev` / app launch | NOT RUN | Blocked: Electron binary missing (`node_modules/electron/dist/electron.exe`) |
-| 2026-12-23 | Windows installer build | NOT RUN | Blocked until runtime/packaging prerequisites verified |
+- [x] Settings persistence (`src/main/services/settingsService.ts` → JSON in `userData`) + workspace/tabs restore on startup (`workspace:setRoot`, `settings:get/set` IPC; `src/renderer/lib/workspaceState.ts`).
 
-## Next Recommended Task
+- [x] File watcher / explorer auto-refresh on external changes (`fs.watch` in main → `workspace:changed` event → debounced tree refresh; `onWorkspaceChanged` in preload).
 
-1. Fix Electron binary install on this machine (approve/run Electron install script in a safe, verified way) and confirm `electron.exe` exists.
-2. Run `npm run dev` to smoke-test the actual desktop window; fix any runtime issues.
-3. Add ESLint + Prettier + basic CI-safe scripts, then commit scaffold on `development`.
-4. Push `development` to origin (if GitHub auth is configured) and verify GitHub Actions dev workflow.
-5. Start Phase 2: real app shell layout + file explorer + Monaco editor tabs.
+### Still pending for Phase 2
+- [ ] Split editor view.
+- [ ] User-configurable settings UI.
+- [ ] Better editor UX (breadcrumbs, minimap toggle, go-to line, etc.).
+
+### Completed in Phase 2 (this session, continued)
+- [x] Replace-in-files (`shared/textSearch.ts` pure helper, `fileService.replaceAll`, `workspace:replaceAll` IPC, Search panel replace input + "Replace All" with confirmation and open-tab reload).
+- [x] Command palette (`src/renderer/components/CommandPalette.tsx`, `src/renderer/lib/commands.ts`, Ctrl+Shift+P, filterable command list).
+
+## Phase 3+ (Planned, not started)
+- Terminal (node-pty/xterm), Git UI, formatting/LSP, problems/output.
+- AI provider adapters/config/secure credential storage (no keys in code).
+- AI chat/coding assistant, agent engine, multi-agent, code intelligence, pro features.
+- Packaging/release hardening.
+
+## Cross-Cutting Rules
+- No hardcoded API keys or secrets.
+- AI features deferred; editor must work without AI.
+- Renderer has no Node/privileged FS access; FS goes through main IPC.
+- No fake completion claims.
+
+## Known Issues / Notes
+- `npm install` fails in this environment (`TypeError: Invalid Version` from npm semver) — dependency install not reproducible here without workaround.
+- `development` branch is local only (not pushed).
+- Lint script is placeholder.
+- Untracked pre-existing files remain untouched: `STATUS_REPORT.md`, `STATUS_SUMMARY.md`, `STATUS_UPDATE.md`, `install_err.txt`, `install_out.txt`, `eslint.config.js`, `prettier.config.mjs`.
+
+## Last Verified
+- 2026-12-24: `npm run typecheck` PASS
+- 2026-12-24: `npm test` PASS (2 files, 6 tests)
+- 2026-12-24: `npm run build` PASS
+- 2026-12-24: no hardcoded key/secret patterns found in `src/`

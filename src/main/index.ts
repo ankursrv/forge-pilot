@@ -1,8 +1,31 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { join } from 'path'
-import { existsSync } from 'fs'
+import { watch, existsSync, type FSWatcher } from 'fs'
+import { FileService } from './services/fileService'
+import { SettingsService } from './services/settingsService'
 
 const isDev = !app.isPackaged
+const fileService = new FileService()
+const settingsService = new SettingsService()
+let workspaceWatcher: FSWatcher | null = null
+
+function watchWorkspace(root: string): void {
+  workspaceWatcher?.close()
+  workspaceWatcher = null
+  try {
+    workspaceWatcher = watch(root, { recursive: true }, () => {
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) win.webContents.send('workspace:changed')
+      }
+    })
+    workspaceWatcher.on('error', () => {
+      workspaceWatcher?.close()
+      workspaceWatcher = null
+    })
+  } catch {
+    // Watching can fail for large/permission-restricted trees; explorer refresh still works manually.
+  }
+}
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -59,6 +82,39 @@ function registerIpc(): void {
     // Channel is build-config driven. Default to development for dev builds.
     return app.isPackaged ? (process.env.FORGEPILOT_CHANNEL || 'stable') : 'development'
   })
+
+  ipcMain.handle('workspace:openFolder', async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win) return null
+    const selected = await fileService.openFolder(win)
+    if (selected) watchWorkspace(selected)
+    return selected
+  })
+  ipcMain.handle('workspace:readTree', async () => fileService.readTree())
+  ipcMain.handle('workspace:setRoot', async (_event, root: string) => {
+    const resolved = await fileService.useRoot(root)
+    if (resolved) watchWorkspace(resolved)
+    return resolved
+  })
+  ipcMain.handle('fs:readFile', async (_event, filePath: string) => fileService.readFile(filePath))
+  ipcMain.handle('fs:writeFile', async (_event, filePath: string, content: string) => {
+    await fileService.writeFile(filePath, content)
+  })
+  ipcMain.handle('fs:saveFileAs', async (event, suggestedName: string, content: string) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win) return null
+    return fileService.saveFileAs(win, suggestedName, content)
+  })
+  ipcMain.handle('fs:createFile', async (_event, name: string) => fileService.createFile(name))
+  ipcMain.handle('fs:renamePath', async (_event, oldPath: string, newName: string) => fileService.renamePath(oldPath, newName))
+  ipcMain.handle('fs:deletePath', async (_event, targetPath: string) => fileService.deletePath(targetPath))
+  ipcMain.handle('workspace:search', async (_event, query: string) => fileService.searchText(query))
+  ipcMain.handle('workspace:replaceAll', async (_event, query: string, replacement: string) =>
+    fileService.replaceAll(query, replacement)
+  )
+
+  ipcMain.handle('settings:get', async () => settingsService.get())
+  ipcMain.handle('settings:set', async (_event, partial: Record<string, unknown>) => settingsService.set(partial))
 }
 
 app.whenReady().then(() => {
